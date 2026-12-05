@@ -18,7 +18,7 @@ nvda_prediction_latency_seconds_bucket{le="60.0"} 14.0
 nvda_prediction_latency_seconds_bucket{le="90.0"} 14.0
 nvda_prediction_latency_seconds_bucket{le="+Inf"} 14.0
 nvda_prediction_latency_seconds_count 14.0
-nvda_prediction_latency_seconds_sum 1.8600454330444336
+nvda_prediction_latency_seconds_sum 1.743575096130371
 nvda_submission_failures_total 0.0
 nvda_drift_return_ks_pvalue 0.5588688809166468
 nvda_drift_volume_log_shift 1.129240463242219

@@ -21,7 +21,7 @@
   "trained_through": "2017-02-16",
   "data_sha256": "0fa026aedece008dfb0282b7f30a77c6280297850d09cdb6b31c33096a3e883c",
   "data_version": "snapshot:evt-0014",
-  "trained_at": "2026-12-05T06:26:39Z",
+  "trained_at": "2026-12-05T07:19:20Z",
   "holdout_metrics": {
     "brier": 0.24811005581845372,
     "log_loss": 0.6894913476182746,
@@ -43,5 +43,40 @@
     "hgb": 0.259811993941072,
     "baseline": 0.2515388437217706
   },
-  "mlflow_run_id": "1175667e146f42209508014aaecaa229"
+  "gate": {
+    "passed": true,
+    "checks": {
+      "probabilities_valid": true,
+      "beats_baseline": true
+    },
+    "incumbent": "nvda-v1",
+    "incumbent_unseen_rows": 13,
+    "incumbent_metrics": null,
+    "candidate_metrics_on_incumbent_unseen": null
+  },
+  "trigger": {
+    "reason": "data_drift",
+    "event_id": "evt-0014",
+    "trigger_evidence_id": "evt-0014-drift_check-73",
+    "data_drift": {
+      "detected": true,
+      "statistic": 0.5588688809166468,
+      "return_ks_pvalue": 0.5588688809166468,
+      "volume_log_median_shift": 1.129240463242219,
+      "threshold": {
+        "return_ks_pvalue_below": 0.01,
+        "volume_log_median_shift_above": 0.92
+      },
+      "window": 20,
+      "reference_window": 250,
+      "last_date": "2017-02-16"
+    },
+    "performance_bias": {
+      "detected": false,
+      "reason": "insufficient_matured",
+      "matured": 11,
+      "required": 20
+    }
+  },
+  "mlflow_run_id": "10ab1a998bfb49c7b845eff75301b920"
 }

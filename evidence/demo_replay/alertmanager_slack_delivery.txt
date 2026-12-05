@@ -1,4 +1,4 @@
-# Alertmanager Slack delivery counters after the demo (2026-12-05T06:27:36Z)
+# Alertmanager Slack delivery counters after the demo (2026-12-05T07:19:48Z)
 alertmanager_notifications_failed_total{integration="slack",reason="authError"} 0
 alertmanager_notifications_failed_total{integration="slack",reason="clientError"} 0
 alertmanager_notifications_failed_total{integration="slack",reason="configError"} 0
@@ -14,5 +14,5 @@ alertmanager_notifications_failed_total{integration="slack",reason="serverError"
 alertmanager_notifications_failed_total{integration="slack",reason="templateError"} 0
 alertmanager_notifications_total{integration="slack"} 2
 # Active alerts
-NvdaDriftDetected active 2026-12-05T06:26:44.169Z
-NvdaDataValidationFailures active 2026-12-05T06:25:54.169Z
+NvdaDriftDetected active 2026-12-05T07:19:24.169Z
+NvdaDataValidationFailures active 2026-12-05T07:18:59.169Z
