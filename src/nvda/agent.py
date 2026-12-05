@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 import requests
 from prometheus_client import Counter, Gauge, Histogram
 
-from . import config, data, drift, lifecycle, model
+from . import config, data, drift, lifecycle, model, notify
 
 PREDICTIONS = Counter("nvda_predictions_total", "Accepted prediction records", ["status"])
 VALIDATION_FAILURES = Counter("nvda_data_validation_failures_total", "Rows rejected by validation")
@@ -322,6 +322,7 @@ class Agent:
         self.save()  # persisted before sending
         self.submit(event_id, deadline)
         LATENCY.observe(time.time() - t0)
+        threading.Thread(target=notify.broadcast, args=(payload,), daemon=True).start()  # never delays submission
         if trigger:  # after submission so training never delays an on-time prediction
             self.emit("RETRAIN_REQUESTED", "STARTED", {"trigger": trigger, "data_version": f"snapshot:{event_id}",
                                                        "label_cutoff": sess["as_of"]}, event_id=event_id)

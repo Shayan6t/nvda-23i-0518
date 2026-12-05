@@ -24,7 +24,7 @@ docker compose up --build -d    # app, mlflow, prometheus, alertmanager, grafana
 
 | Service | URL | Notes |
 |---|---|---|
-| Student API | http://localhost:8000 | `/health` `/ready` `/prediction/latest` `/metrics` `/agent/status` |
+| Student API | http://localhost:8000 | `/health` `/ready` `/prediction/latest` `/metrics` `/agent/status`; `/` is a small page with the *Get notified* popup |
 | MLflow | http://localhost:5000 | experiment `nvda-direction` |
 | Grafana | http://localhost:3000 | read-only dashboard without login; admin / `GRAFANA_ADMIN_PASSWORD` to edit |
 | Prometheus | http://localhost:9090 | alert rules in `monitoring/alerts.yml` |
@@ -90,6 +90,7 @@ docker compose -p nvda-demo -f compose.yaml -f compose.mock.yaml up --build -d
 | `src/nvda/drift.py` | Data drift (KS on returns, median-volume shift) and performance bias (rolling Brier vs baseline) |
 | `src/nvda/agent.py` | Replay listener, decisions, idempotent submission, central evidence delivery, metrics |
 | `src/nvda/api.py` | Student endpoints; starts the agent with the app |
+| `src/nvda/notify.py` | Optional customer webhooks: validates and stores subscriber URLs, POSTs each new prediction |
 | `src/nvda/mock_api.py` | Mock of the instructor contract, for tests and the local demo only |
 
 **Per-event decision flow (replay):**
@@ -108,6 +109,16 @@ A repeated poll, a restart or a CLOSED event never produces a second decision.
 **`/agent/status` values**
 - `state`: `STARTING`, `WAITING`, `OPEN`, `CLOSED`, `FINISHED`, `RETRAINING`, `IDLE_OFFLINE`, `SESSION_MISMATCH`, `CONFIG_ERROR`, `ERROR`
 - `last_action`: one of the brief's action enum values (`FETCH`, `VALIDATE`, `DRIFT_CHECK`, `RETRAIN_REQUESTED`, `TRAIN`, `QUALITY_CHECK`, `PROMOTE`, `REJECT`, `PREDICT`, `SUBMIT`, `ABSTAIN`, `ERROR`)
+
+## Optional: prediction webhooks ("Get notified")
+
+The page at `/` has a **Get notified** button. A customer enters a webhook URL, and every new prediction (the same JSON envelope submitted to the central API, including abstentions) is POSTed there after the central submission.
+- API: `POST /notify/subscribe` and `POST /notify/unsubscribe` with `{"url": "https://..."}`. Responses: 201 subscribed, 200 already subscribed or unsubscribed, 422 refused URL, 503 list full.
+- **Accepted URLs:** only `https://` URLs whose host resolves to public IP addresses. Private, loopback and link-local addresses are refused, which includes the compose services and the cloud metadata IP. Redirects are not followed, and no credentials are sent.
+- **Limits:** at most 100 subscribers, a 5-second timeout per delivery, and an endpoint is dropped after 5 consecutive failures.
+- **Metric:** deliveries are counted in `nvda_notifications_total{outcome}`.
+- **Storage:** subscriber URLs are kept in `subscribers.json` in the evidence volume (mode 600). They are never returned by any endpoint or exported.
+- **When notifications are sent:** only for replay events. In offline mode the service makes one decision at start-up, so there are no new predictions to send.
 
 ## Evidence
 

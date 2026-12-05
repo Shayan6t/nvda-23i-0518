@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NVDA Market Intelligence</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
+  button { font: inherit; padding: .5rem 1rem; cursor: pointer; }
+  dialog { max-width: 28rem; border: 1px solid #888; border-radius: 8px; padding: 1.5rem; }
+  dialog::backdrop { background: rgb(0 0 0 / .4); }
+  input { font: inherit; width: 100%; box-sizing: border-box; padding: .4rem; margin: .25rem 0 1rem; }
+  .row { display: flex; gap: .5rem; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<h1>NVDA Market Intelligence</h1>
+<p>A simulated research service that estimates the probability that NVDA's next close is above today's. Not investment advice.</p>
+<p><a href="/prediction/latest">Latest prediction</a> · <a href="/agent/status">Agent status</a></p>
+<button type="button" id="open">Get notified</button>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <form id="form">
+    <h2 id="dlg-title">Get notified</h2>
+    <p>Each new prediction is sent to your webhook as a JSON <code>POST</code>. Only public <code>https://</code> URLs are accepted.</p>
+    <label for="url">Webhook URL</label>
+    <input id="url" name="url" type="url" required placeholder="https://example.com/hook" autocomplete="url">
+    <p id="msg" role="status" aria-live="polite"></p>
+    <div class="row">
+      <button type="button" id="close">Close</button>
+      <button type="submit">Subscribe</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const dlg = document.getElementById("dlg"), msg = document.getElementById("msg");
+document.getElementById("open").onclick = () => { msg.textContent = ""; dlg.showModal(); };
+document.getElementById("close").onclick = () => dlg.close();
+document.getElementById("form").onsubmit = async (e) => {
+  e.preventDefault();
+  msg.textContent = "Subscribing…";
+  try {
+    const r = await fetch("/notify/subscribe", {
+      method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({url: document.getElementById("url").value}),
+    });
+    const body = await r.json();
+    msg.textContent = r.ok ? "Subscribed. Each new prediction will be POSTed to this URL." : (body.message || "Could not subscribe.");
+  } catch {
+    msg.textContent = "Network error. Please try again.";
+  }
+};
+</script>
+</body>
+</html>

@@ -5,13 +5,17 @@ SESSION_MISMATCH, CONFIG_ERROR, ERROR. `last_action` is the last agent action en
 """
 import threading
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+from pydantic import BaseModel
 
-from . import config
+from . import config, notify
 from .agent import Agent
+
+PAGE = (Path(__file__).parent / "notify.html").read_text(encoding="utf-8")
 
 agent = None
 
@@ -58,3 +62,24 @@ def status():
             "state": agent.status if agent else "STARTING", "last_action": agent and agent.last_action,
             "model_version": agent.entry["version"] if agent and agent.entry else None,
             "drift_detected": bool(s.get("drift_active", False)), "last_receipt_id": s.get("last_receipt_id")}
+
+
+class Webhook(BaseModel):
+    url: str
+
+
+@app.get("/", response_class=HTMLResponse, include_in_schema=False)
+def home():
+    return PAGE
+
+
+@app.post("/notify/subscribe")
+def subscribe(body: Webhook):
+    code, message = notify.subscribe(body.url)
+    return JSONResponse({"message": message}, status_code=code)
+
+
+@app.post("/notify/unsubscribe")
+def unsubscribe(body: Webhook):
+    code, message = notify.unsubscribe(body.url)
+    return JSONResponse({"message": message}, status_code=code)

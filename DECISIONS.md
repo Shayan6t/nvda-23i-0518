@@ -90,6 +90,7 @@ A candidate is fitted on the oldest 80% of labeled rows and scored on the newest
 | Malformed or repaired data | Validation, the snapshot-authoritative merge, the original snapshot archived, and the `INVALID_DATA` abstention |
 | Network or server faults | Retries within the deadline, an idempotent envelope, persisted receipts, and a separate evidence queue |
 | Secret leakage | `.env` is git-ignored. The Slack webhook only exists inside the Alertmanager container (a 0600 file). Exports are scanned. CI uses `GITHUB_TOKEN` |
+| Customer webhook URLs turn the public host into a request relay (SSRF, spam) | https only, every resolved IP must be public (re-checked before each POST), no redirects, no credentials, 100-subscriber cap, 5 s timeout, dead hooks dropped. Delivery runs after submission in its own thread. Residual risk: DNS rebinding between the check and the POST, limited because the internal services speak plain http |
 | Low disk on the dev laptop (it started at 2.2 GB free) | Slim base image; the demo stack is torn down with its own volumes |
 
 ## 7. Debugging log (what broke and how it was found)
