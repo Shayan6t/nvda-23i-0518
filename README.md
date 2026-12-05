@@ -24,7 +24,7 @@ docker compose up --build -d    # app, mlflow, prometheus, alertmanager, grafana
 
 | Service | URL | Notes |
 |---|---|---|
-| Student API | http://localhost:8000 | `/health` `/ready` `/prediction/latest` `/metrics` `/agent/status`; `/` is a small page with the *Get notified* popup |
+| Student API | http://localhost:8000 | `/health` `/ready` `/prediction/latest` `/metrics` `/agent/status`; `/` is a small page with the *Get notified* webhook form |
 | MLflow | http://localhost:5000 | experiment `nvda-direction` |
 | Grafana | http://localhost:3000 | read-only dashboard without login; admin / `GRAFANA_ADMIN_PASSWORD` to edit |
 | Prometheus | http://localhost:9090 | alert rules in `monitoring/alerts.yml` |
@@ -110,9 +110,9 @@ A repeated poll, a restart or a CLOSED event never produces a second decision.
 - `state`: `STARTING`, `WAITING`, `OPEN`, `CLOSED`, `FINISHED`, `RETRAINING`, `IDLE_OFFLINE`, `SESSION_MISMATCH`, `CONFIG_ERROR`, `ERROR`
 - `last_action`: one of the brief's action enum values (`FETCH`, `VALIDATE`, `DRIFT_CHECK`, `RETRAIN_REQUESTED`, `TRAIN`, `QUALITY_CHECK`, `PROMOTE`, `REJECT`, `PREDICT`, `SUBMIT`, `ABSTAIN`, `ERROR`)
 
-## Optional: prediction webhooks ("Get notified")
+## Optional: prediction webhooks (Get notified)
 
-The page at `/` has a **Get notified** button. A customer enters a webhook URL, and every new prediction (the same JSON envelope submitted to the central API, including abstentions) is POSTed there after the central submission.
+The page at `/` shows a *Get notified* form, with no extra clicks: a customer enters a webhook URL, and every new prediction (the same JSON envelope submitted to the central API, including abstentions) is POSTed there after the central submission.
 - API: `POST /notify/subscribe` and `POST /notify/unsubscribe` with `{"url": "https://..."}`. Responses: 201 subscribed, 200 already subscribed or unsubscribed, 422 refused URL, 503 list full.
 - **Accepted URLs:** only `https://` URLs whose host resolves to public IP addresses. Private, loopback and link-local addresses are refused, which includes the compose services and the cloud metadata IP. Redirects are not followed, and no credentials are sent.
 - **Limits:** at most 100 subscribers, a 5-second timeout per delivery, and an endpoint is dropped after 5 consecutive failures.

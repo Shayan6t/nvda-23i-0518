@@ -7,36 +7,25 @@
 <style>
   body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 3rem auto; padding: 0 1rem; line-height: 1.5; }
   button { font: inherit; padding: .5rem 1rem; cursor: pointer; }
-  dialog { max-width: 28rem; border: 1px solid #888; border-radius: 8px; padding: 1.5rem; }
-  dialog::backdrop { background: rgb(0 0 0 / .4); }
+  form { max-width: 28rem; border: 1px solid #888; border-radius: 8px; padding: 1.5rem; }
   input { font: inherit; width: 100%; box-sizing: border-box; padding: .4rem; margin: .25rem 0 1rem; }
-  .row { display: flex; gap: .5rem; justify-content: flex-end; }
 </style>
 </head>
 <body>
 <h1>NVDA Market Intelligence</h1>
 <p>A simulated research service that estimates the probability that NVDA's next close is above today's. Not investment advice.</p>
 <p><a href="/prediction/latest">Latest prediction</a> · <a href="/agent/status">Agent status</a></p>
-<button type="button" id="open">Get notified</button>
-
-<dialog id="dlg" aria-labelledby="dlg-title">
-  <form id="form">
-    <h2 id="dlg-title">Get notified</h2>
-    <p>Each new prediction is sent to your webhook as a JSON <code>POST</code>. Only public <code>https://</code> URLs are accepted.</p>
-    <label for="url">Webhook URL</label>
-    <input id="url" name="url" type="url" required placeholder="https://example.com/hook" autocomplete="url">
-    <p id="msg" role="status" aria-live="polite"></p>
-    <div class="row">
-      <button type="button" id="close">Close</button>
-      <button type="submit">Subscribe</button>
-    </div>
-  </form>
-</dialog>
+<form id="form" aria-labelledby="form-title">
+  <h2 id="form-title">Get notified</h2>
+  <p>Each new prediction is sent to your webhook as a JSON <code>POST</code>. Only public <code>https://</code> URLs are accepted.</p>
+  <label for="url">Webhook URL</label>
+  <input id="url" name="url" type="url" required placeholder="https://example.com/hook" autocomplete="url">
+  <button type="submit">Subscribe</button>
+  <p id="msg" role="status" aria-live="polite"></p>
+</form>
 
 <script>
-const dlg = document.getElementById("dlg"), msg = document.getElementById("msg");
-document.getElementById("open").onclick = () => { msg.textContent = ""; dlg.showModal(); };
-document.getElementById("close").onclick = () => dlg.close();
+const msg = document.getElementById("msg");
 document.getElementById("form").onsubmit = async (e) => {
   e.preventDefault();
   msg.textContent = "Subscribing…";
