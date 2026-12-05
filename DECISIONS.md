@@ -85,7 +85,7 @@ A candidate is fitted on the oldest 80% of labeled rows and scored on the newest
 
 | Risk | Mitigation |
 |---|---|
-| Tiny predictive edge | The gate never deploys a model worse than the baseline, and probabilities stay close to the base rate |
+| Tiny predictive edge | Once a model is serving, the gate never promotes a candidate worse than the baseline or the incumbent. The first model is the exception: it is admitted at Brier ≤ 0.25 because abstaining scores 1.0. nvda-v1 is 0.0005 worse than the baseline on its holdout and 0.0035 better on walk-forward. Probabilities stay close to the base rate |
 | Regime change in the replay | Drift triggers retraining on the visible data, with the same gate |
 | Malformed or repaired data | Validation, the snapshot-authoritative merge, the original snapshot archived, and the `INVALID_DATA` abstention |
 | Network or server faults | Retries within the deadline, an idempotent envelope, persisted receipts, and a separate evidence queue |
