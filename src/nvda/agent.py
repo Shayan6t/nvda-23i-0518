@@ -29,6 +29,11 @@ LAST_PROB = Gauge("nvda_last_probability_up", "Last submitted probability_up")
 EVIDENCE_FAILURES = Counter("nvda_evidence_delivery_failures_total", "Failed agent-event deliveries")
 EVENTS = Counter("nvda_agent_actions_total", "Agent actions", ["action", "outcome"])
 
+for _s in ("PREDICTED", "ABSTAINED"):  # expose zero-valued series before the first event
+    PREDICTIONS.labels(_s)
+for _o in ("promoted", "rejected", "failed"):
+    RETRAINS.labels(_o)
+
 TRANSIENT = {429, 500, 502, 503, 504}
 
 
@@ -235,6 +240,11 @@ class Agent:
         elif self.state["retrain_pending"]:
             trigger = {**self.state["retrain_pending"], "resumed_at_event": event_id}
         self.state["drift_active"] = detected
+        leak = bool(self.entry and self.entry["trained_through"] > as_of)  # model saw labels after as_of
+        if leak:
+            self.emit("ERROR", "MODEL_CUTOFF_AFTER_AS_OF", {"trained_through": self.entry["trained_through"],
+                                                            "as_of": as_of}, event_id=event_id)
+            trigger = trigger or {"reason": "model_cutoff_after_as_of", "event_id": event_id}
 
         e = self.entry or {}
         payload = {"schema_version": "1.0", "roll_no": config.ROLL_NO, "session_id": session_id, "event_id": event_id,
@@ -247,7 +257,7 @@ class Agent:
             payload["reason_code"] = "INVALID_DATA"
         elif len(series) < config.MIN_BARS_TO_PREDICT:
             payload["reason_code"] = "INSUFFICIENT_DATA"
-        elif self.est is None:
+        elif self.est is None or leak:
             payload["reason_code"] = "MODEL_UNAVAILABLE"
         else:
             p = lifecycle.predict_proba(self.est, model.frame(series))
