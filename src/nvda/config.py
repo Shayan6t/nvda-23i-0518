@@ -24,6 +24,7 @@ HOLDOUT_FRACTION = 0.2        # most recent share of labeled rows used as the ga
 BASELINE_WINDOW = 60          # brief's baseline: UP rate over the last 60 labels, clipped
 BASELINE_CLIP = (0.05, 0.95)
 GATE_MAX_BRIER_MARGIN = 0.0   # candidate Brier must be <= incumbent and <= baseline (+ margin)
+BOOTSTRAP_MAX_BRIER = 0.25   # first model (no incumbent) must at least beat an always-0.5 forecast
 DRIFT_WINDOW = 60             # recent bars compared against the training reference
 DRIFT_PSI_THRESHOLD = 0.25    # PSI > 0.25 = significant distribution shift (industry rule of thumb)
 DRIFT_BINS = 10
