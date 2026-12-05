@@ -134,3 +134,48 @@ def test_new_session_does_not_reuse_old_decisions(replay, evidence, monkeypatch)
         pass
     assert b.state["decisions"] == {} and b.state["session_id"] == "other-session" and b.state["history"] == {}
     assert b.entry is not None  # trained models are kept
+
+
+def test_identical_retry_returns_original_receipt(replay, evidence):
+    a = new_agent()
+    a.tick()
+    requests.post(replay + "/mock/open")
+    a.tick()
+    d = a.state["decisions"]["evt-0001"]
+    first = d["receipt"]
+    d["state"] = "PENDING"                                  # e.g. timeout: receipt not stored locally
+    assert a.submit("evt-0001", agent_mod.parse_utc(a._get("/v1/session")["deadline_utc"]))
+    log = lines(evidence, "predictions.jsonl")
+    assert [r["http_status"] for r in log] == [201, 200] and log[1]["payload"] == log[0]["payload"]
+    assert a.state["decisions"]["evt-0001"]["receipt"]["receipt_id"] == first["receipt_id"]
+
+
+def test_drift_retrains_after_submission_citing_drift_evidence(replay, evidence, monkeypatch):
+    from nvda import drift
+    monkeypatch.setattr(drift, "data_drift", lambda bars: {"detected": True, "statistic": 0.001, "window": 20})
+    a = new_agent()
+    a.tick()
+    requests.post(replay + "/mock/open")
+    a.tick()
+    ev = [e for e in lines(evidence, "agent_events.jsonl") if e["event_id"] == "evt-0001"]
+    actions = [e["action"] for e in ev]
+    assert actions.index("SUBMIT") < actions.index("RETRAIN_REQUESTED") < actions.index("TRAIN")
+    assert "QUALITY_CHECK" in actions and ({"PROMOTE", "REJECT"} & set(actions))
+    trigger = next(e for e in ev if e["action"] == "RETRAIN_REQUESTED")["details"]["trigger"]
+    drift_id = next(env["evidence_id"] for env in a.state["evidence_queue"] + [
+        r["payload"] for r in lines(evidence, "agent_receipts.jsonl")] if env["action"] == "DRIFT_CHECK")
+    assert trigger["trigger_evidence_id"] == drift_id and trigger["reason"] == "data_drift"
+    assert a.state["decisions"]["evt-0001"]["payload"]["drift_detected"] is True
+    a.tick()                                                 # same alert still active: no second retrain
+    assert [e["action"] for e in lines(evidence, "agent_events.jsonl")].count("RETRAIN_REQUESTED") == 1
+
+
+def test_model_trained_after_as_of_is_never_used(replay, evidence):
+    a = new_agent()
+    a.entry = {**a.entry, "trained_through": "2099-01-01"}
+    a.tick()
+    requests.post(replay + "/mock/open")
+    sess = a._get("/v1/session")
+    payload, trigger, *_ = a.decide(a._get("/v1/bars")["bars"], sess["as_of"], sess["next_session"], sess["event_id"], "mock-01")
+    assert payload["status"] == "ABSTAINED" and payload["reason_code"] == "MODEL_UNAVAILABLE"
+    assert trigger["reason"] == "model_cutoff_after_as_of"
