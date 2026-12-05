@@ -26,7 +26,7 @@ docker compose up --build -d    # app, mlflow, prometheus, alertmanager, grafana
 |---|---|---|
 | Student API | http://localhost:8000 | `/health` `/ready` `/prediction/latest` `/metrics` `/agent/status` |
 | MLflow | http://localhost:5000 | experiment `nvda-direction` |
-| Grafana | http://localhost:3000 | dashboard *NVDA → NVDA Market Intelligence – Operations* (admin / `GRAFANA_ADMIN_PASSWORD`) |
+| Grafana | http://localhost:3000 | read-only dashboard without login; admin / `GRAFANA_ADMIN_PASSWORD` to edit |
 | Prometheus | http://localhost:9090 | alert rules in `monitoring/alerts.yml` |
 | Alertmanager | http://localhost:9093 | routes to Slack. The webhook is read from `.env` at runtime and never stored in the repo |
 
@@ -57,7 +57,7 @@ docker compose -p nvda-demo -f compose.yaml -f compose.mock.yaml up --build -d
 | | URL |
 |---|---|
 | Student API | http://3.26.218.117:8000/agent/status (also `/health`, `/ready`, `/prediction/latest`, `/metrics`) |
-| Grafana | http://3.26.218.117:3000 (dashboard *NVDA Market Intelligence – Operations*; credentials shared privately) |
+| Grafana | http://3.26.218.117:3000 (opens read-only on the *NVDA Market Intelligence – Operations* dashboard, no login; editing needs the admin password) |
 
 - **Host:** AWS EC2 `m7i-flex.large` (2 vCPU, 8 GB, x86) running Ubuntu 24.04 in `ap-southeast-2`.
 - **How it was deployed:** the same `docker compose up -d` as locally, with `APP_IMAGE=ghcr.io/shayan6t/nvda-23i-0518:latest`, the image CI publishes.
