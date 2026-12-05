@@ -331,14 +331,14 @@ class Agent:
     def run_offline(self):
         """Offline: CSV only, no network. Train/load, then one local decision on the latest row."""
         bars = data.load_csv(config.DATASET_PATH)
-        self.ensure_model(bars, f"csv:{config.DATASET_PATH}")
+        self.ensure_model(bars, data.dataset_version(config.DATASET_PATH))
         dates = [b["date"] for b in bars]
         payload, trigger, series, sha = self.decide(bars, max(dates), None, None, "offline")
         self.state["latest"] = payload
         self.save()
         if trigger:
-            self.emit("RETRAIN_REQUESTED", "STARTED", {"trigger": trigger, "data_version": f"csv:{config.DATASET_PATH}"})
-            self.retrain(series, sha, f"csv:{config.DATASET_PATH}", trigger)
+            self.emit("RETRAIN_REQUESTED", "STARTED", {"trigger": trigger, "data_version": data.dataset_version(config.DATASET_PATH)})
+            self.retrain(series, sha, data.dataset_version(config.DATASET_PATH), trigger)
         self.status = "IDLE_OFFLINE"
 
     def run_replay(self):
@@ -357,7 +357,7 @@ class Agent:
                       {"previous_session": old, "session": config.SESSION_ID})
         self.load_model()
         if not self.entry:  # offline-trained model missing: bootstrap from the mounted development CSV
-            self.ensure_model(data.load_csv(config.DATASET_PATH), f"csv:{config.DATASET_PATH}")
+            self.ensure_model(data.load_csv(config.DATASET_PATH), data.dataset_version(config.DATASET_PATH))
         while True:
             time.sleep(self.tick())
 

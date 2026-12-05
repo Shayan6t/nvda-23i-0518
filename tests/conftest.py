@@ -15,6 +15,8 @@ DATASET = os.getenv("DATASET_PATH") or os.path.join(ROOT, "data", "nvda.csv")  #
 
 from nvda import config, data, lifecycle, mock_api  # noqa: E402
 
+config.MLFLOW_TRACKING_URI = ""  # tests must never write runs into the real MLflow server
+
 
 @pytest.fixture(scope="session")
 def valid_bars():

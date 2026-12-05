@@ -144,14 +144,18 @@ def train_and_gate(bars, data_sha256, data_version, trigger, emit=lambda *a, **k
     entry = {"version": version, "path": path, "model_sha256": _sha(path), "family": "logreg",
              "features": model.FEATURES, "trained_through": data["label_date"].iloc[-1] if passed else train["label_date"].iloc[-1],
              "data_sha256": data_sha256, "data_version": data_version, "trained_at": _now(),
-             "holdout_metrics": m_cand, "baseline_holdout_metrics": m_base, "walk_forward_brier": wf}
+             "holdout_metrics": m_cand, "baseline_holdout_metrics": m_base, "walk_forward_brier": wf,
+             "gate": {"passed": passed, "checks": checks, "incumbent": inc and inc["version"],
+                      "incumbent_unseen_rows": int(unseen.sum()), "incumbent_metrics": m_inc,
+                      "candidate_metrics_on_incumbent_unseen": m_cand_unseen}, "trigger": trigger}
     decision = "PROMOTE" if passed else "REJECT"
     entry["mlflow_run_id"] = _mlflow_log(
         version, {"model": "logreg", "C": 0.002, "rows": len(data), "data_version": data_version,
                   "data_sha256": data_sha256, "trained_through": entry["trained_through"]},
         {**{f"holdout_{k}": v for k, v in m_cand.items()}, "baseline_brier": m_base["brier"],
          **{f"wf_brier_{k}": v for k, v in wf.items()}},
-        path, {"decision": decision, "trigger": str(trigger), "incumbent": str(inc and inc["version"])})
+        path, {"decision": decision, "trigger": str(trigger), "incumbent": str(inc and inc["version"]),
+               "gate_checks": json.dumps(checks)})
 
     old = reg["serving"]
     reg["models"][version] = entry
@@ -175,8 +179,15 @@ if __name__ == "__main__":  # `make train`: offline = configured CSV; replay = b
             hist = json.load(f)["history"]
         bars, version = [hist[k] for k in sorted(hist)], "replay:visible-history"
     else:
-        bars, version = d.load_csv(config.DATASET_PATH), os.getenv("DATA_VERSION", f"csv:{config.DATASET_PATH}")
+        bars, version = d.load_csv(config.DATASET_PATH), d.dataset_version(config.DATASET_PATH)
     valid, rejected = d.validate_bars(bars)
     print(f"{len(valid)} valid rows, {len(rejected)} rejected, data={version}")
-    log = lambda action, outcome, details, model_version=None: print(action, outcome, json.dumps(details, default=str)[:300])
-    print(train_and_gate(valid, d.canonical_sha256(bars), version, "manual_train", log))
+    trigger = os.getenv("TRAIN_TRIGGER", "manual_train")
+
+    def log(action, outcome, details, model_version=None):  # same trace format as the agent
+        rec = {"timestamp_utc": _now(), "roll_no": config.ROLL_NO, "session_id": None, "event_id": None,
+               "action": action, "outcome": outcome, "model_version": model_version, "details": details}
+        with open(os.path.join(config.EVIDENCE_PATH, "agent_events.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, default=str) + "\n")
+        print(action, outcome, json.dumps(details, default=str)[:300])
+    print(train_and_gate(valid, d.canonical_sha256(bars), version, trigger, log))

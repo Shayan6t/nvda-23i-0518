@@ -3,6 +3,7 @@ import csv
 import hashlib
 import json
 import math
+import os
 import sys
 from datetime import date
 
@@ -83,6 +84,13 @@ def load_csv(path, symbol="NVDA"):
                 bar[k] = int(x) if k == "volume" and x is not None and x == int(x) else x
             bars.append(bar)
     return bars
+
+
+def dataset_version(path):
+    """Label + file MD5; the MD5 equals the DVC hash in data/nvda.csv.dvc, so runs map to a DVC snapshot."""
+    with open(path, "rb") as f:
+        md5 = hashlib.md5(f.read()).hexdigest()
+    return f"{os.getenv('DATA_VERSION') or 'csv:' + path} md5:{md5}"
 
 
 def write_csv(bars, path):

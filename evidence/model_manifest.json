@@ -1,0 +1,59 @@
+{
+  "version": "nvda-v1",
+  "path": "/evidence/models/nvda-v1.pkl",
+  "model_sha256": "4593785145b49e4de38f3d069fd074f2fba3a44ad0b765f8c897786d17028637",
+  "family": "logreg",
+  "features": [
+    "ret1",
+    "ret2",
+    "ret3",
+    "ret4",
+    "ret5",
+    "mean5",
+    "mean10",
+    "mean20",
+    "vol10",
+    "vol20",
+    "volume_z20",
+    "range",
+    "body"
+  ],
+  "trained_through": "2017-01-27",
+  "data_sha256": "15b1bff775cbc0267c5cd64578bcde606fea220ff40acb47a87dcc4bc60af4b5",
+  "data_version": "dvc:data-v1 md5:f3ebb121e2c268a44a3c402f27009894",
+  "trained_at": "2026-12-05T06:48:33Z",
+  "holdout_metrics": {
+    "brier": 0.24632438338691576,
+    "log_loss": 0.685869628604611,
+    "accuracy": 0.5918367346938775,
+    "n": 196,
+    "up_rate": 0.5969387755102041,
+    "balanced_accuracy": 0.5101157632803203
+  },
+  "baseline_holdout_metrics": {
+    "brier": 0.24578373015873017,
+    "log_loss": 0.6850453752133836,
+    "accuracy": 0.5663265306122449,
+    "n": 196,
+    "up_rate": 0.5969387755102041,
+    "balanced_accuracy": 0.49285946121389157
+  },
+  "walk_forward_brier": {
+    "logreg": 0.24838659451701264,
+    "hgb": 0.2530071397391483,
+    "baseline": 0.2518718473074301
+  },
+  "gate": {
+    "passed": true,
+    "checks": {
+      "probabilities_valid": true,
+      "beats_coin_flip": true
+    },
+    "incumbent": null,
+    "incumbent_unseen_rows": 0,
+    "incumbent_metrics": null,
+    "candidate_metrics_on_incumbent_unseen": null
+  },
+  "trigger": "initial_training:data-v1",
+  "mlflow_run_id": "c8b28cb6526348d7bbc5723fe5953056"
+}
