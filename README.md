@@ -13,6 +13,7 @@ This is a simulated research service, not investment advice. No trading or money
 | AI interaction log | [prompts.jsonl](prompts.jsonl) |
 | Submission manifest | [submission.json](submission.json) |
 | Published image | `ghcr.io/shayan6t/nvda-23i-0518:latest` (plus `:sha-<commit>`) |
+| **Live service** (review week) | **http://3.26.218.117:8000/**: details in [Live deployment](#live-deployment-review-week) |
 
 ## Start
 
@@ -56,6 +57,7 @@ docker compose -p nvda-demo -f compose.yaml -f compose.mock.yaml up --build -d
 
 | | URL |
 |---|---|
+| Web page | http://3.26.218.117:8000/ (links to the latest prediction and agent status, plus the *Get notified* webhook form) |
 | Student API | http://3.26.218.117:8000/agent/status (also `/health`, `/ready`, `/prediction/latest`, `/metrics`) |
 | Grafana | http://3.26.218.117:3000 (opens read-only on the *NVDA Market Intelligence – Operations* dashboard, no login; editing needs the admin password) |
 
