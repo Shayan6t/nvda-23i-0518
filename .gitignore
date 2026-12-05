@@ -221,3 +221,8 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# lab
+all_stocks_5yr.csv
+mlruns/
+mlartifacts/

@@ -1,0 +1,54 @@
+# PLAN — NVDA Market Intelligence (roll 23i-0518)
+
+Initial plan, written at lab start. Changes are appended under **Evolution** below rather than rewritten, so the Git history shows how the plan moved.
+
+## Goal
+A self-operating service that, for each released NVDA trading session, predicts P(next close > today's close), submits it to the instructor API, and monitors itself, retraining when drift is detected.
+
+## Data
+- The supplied `all_stocks_5yr.csv` covers 505 tickers. Keep only `Name == NVDA`: 1259 rows, 2013-02-08 → 2018-02-07. Drop `Name` to get the contract columns `date,open,high,low,close,volume`.
+- DVC snapshot v1 = the first ~80% of rows (initial training). Snapshot v2 = the full NVDA series (the "changed snapshot"). The DVC remote is a directory inside the repo, so `dvc pull` works from any clone.
+- Validation: the schema/OHLC/volume/date rules from the brief. Invalid rows are rejected and counted, never repaired or invented.
+
+## ML
+- Label: `close[t+1] > close[t]` → 1, otherwise 0 (ties are 0). The last visible row has no label.
+- Features use only rows ≤ t: lagged returns (1–5 days), 5/10/20-day mean return, 10/20-day volatility, volume z-score, intraday range, close-open.
+- Candidates: logistic regression (scaled), HistGradientBoosting, and the brief's baseline (historical UP rate over the last 60 labels).
+- Evaluation: chronological walk-forward folds (TimeSeriesSplit), last block held out. Metrics: Brier (primary, because grading is Brier vs baseline), log-loss, accuracy, balanced accuracy.
+- Expected outcome: daily direction is close to a coin flip, so a well-calibrated probability is the real goal. Strong shrinkage toward the base rate is acceptable.
+
+## Lifecycle
+- MLflow: every training run logs params, metrics, the data hash and DVC version, and the model artifact. A promotion record goes to `evidence/model_manifest.json`.
+- Quality gate (fixed in code): a candidate is promoted only if its holdout Brier ≤ the incumbent's and ≤ the baseline's on the same holdout, and its probabilities are finite and in [0,1]. Otherwise it is rejected and the incumbent keeps serving.
+
+## Drift
+- Data drift: PSI of daily returns and log-volume, recent 60 bars vs the training reference. Alert at PSI > 0.2.
+- Performance drift: rolling Brier over the last 20 matured predictions vs the baseline.
+- Malformed rows count as data-quality failures, not drift.
+- Every new drift alert triggers retraining. If there are too few safe labeled rows, the attempt is logged as BLOCKED and retried on later events.
+
+## Service (single image, `docker compose`)
+- `app`: FastAPI on :8000 (`/health /ready /prediction/latest /metrics /agent/status`) with the agent loop in a background thread. Offline mode uses the CSV only. Replay mode polls the instructor API.
+- `mlflow`, `prometheus`, `alertmanager` (→ Slack), `grafana`. Named volumes hold evidence, models and mlflow state.
+- Idempotent submission: the envelope is persisted before POST, the same envelope is retried on transient errors, and the receipt is stored. Restarting never creates a second decision.
+- A mock of the instructor API is used for tests and local replay.
+
+## Order of work (one commit each)
+1. Plan + repo skeleton
+2. NVDA extraction, validation, DVC v1/v2
+3. Features, training, evaluation, MLflow
+4. Drift + quality gate + promotion/rollback
+5. Agent (offline/replay), mock API, idempotent submission, evidence logs
+6. FastAPI endpoints + Prometheus metrics
+7. Tests (data quality, leakage, contract, duplicates, promotion/fallback)
+8. Dockerfile + compose + monitoring stack + Slack alert
+9. GitHub Actions: test, build, publish to GHCR
+10. README, DECISIONS, submission.json, prompts.jsonl, challenge.md
+
+## Risks
+- Time (4 h): keep one model family in production and avoid extra services.
+- Low disk on the dev laptop: slim images, no GPU libraries.
+- Slack webhook not available yet: everything is wired so it only needs the secret in `.env`.
+
+## Evolution
+- (append changes here as work proceeds)
