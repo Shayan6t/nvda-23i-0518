@@ -51,4 +51,6 @@ A self-operating service that, for each released NVDA trading session, predicts 
 - Slack webhook not available yet: everything is wired so it only needs the secret in `.env`.
 
 ## Evolution
-- (append changes here as work proceeds)
+- **Model:** logistic regression with C=0.05 lost to the baseline in walk-forward (0.2544 vs 0.2514). Switched to C=0.002 (0.2486), which beats the baseline in 4 of 5 folds.
+- **Gate:** the first model on v1 was rejected against the baseline, leaving nothing to serve. Added a bootstrap rule: with no incumbent, Brier <= 0.25 is enough, because abstaining scores 1. Incumbent comparisons now use only rows the incumbent never trained on.
+- **Drift:** dropped PSI. On the clean history it alarmed on 81-90% of days (60-sample noise), and log-volume PSI tracks the long volume uptrend. Replaced with a 20-bar KS test on returns (p < 0.01, 1.2% false alarms) plus a median-volume shift above ln 2.5.

@@ -25,9 +25,10 @@ BASELINE_WINDOW = 60          # brief's baseline: UP rate over the last 60 label
 BASELINE_CLIP = (0.05, 0.95)
 GATE_MAX_BRIER_MARGIN = 0.0   # candidate Brier must be <= incumbent and <= baseline (+ margin)
 BOOTSTRAP_MAX_BRIER = 0.25   # first model (no incumbent) must at least beat an always-0.5 forecast
-DRIFT_WINDOW = 60             # recent bars compared against the training reference
-DRIFT_PSI_THRESHOLD = 0.25    # PSI > 0.25 = significant distribution shift (industry rule of thumb)
-DRIFT_BINS = 10
+DRIFT_WINDOW = 20             # recent bars tested; short so a shift is caught within ~10-15 replay events
+DRIFT_REFERENCE = 250         # ~1 trading year before the recent window
+DRIFT_KS_PVALUE = 0.01        # two-sample KS on daily log returns; 1.2% alarm rate on clean history
+DRIFT_VOLUME_LOG_RATIO = 0.92 # |log median volume shift| > ln(2.5); clean-history p99 = 0.83
 PERF_WINDOW = 20              # matured predictions needed before performance drift is judged
 PERF_BRIER_MARGIN = 0.05      # model rolling Brier worse than baseline by this much = bias alert
 MIN_BARS_TO_PREDICT = 21      # longest feature window (20) + today
