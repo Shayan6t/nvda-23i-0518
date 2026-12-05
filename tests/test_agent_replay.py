@@ -1,0 +1,117 @@
+"""Agent against the local mock of the instructor API: contract, idempotence, restart, bad data, errors."""
+import json
+
+import requests
+
+from nvda import agent as agent_mod
+
+
+def lines(ev, name):
+    p = ev / name
+    return [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
+
+
+def new_agent():
+    a = agent_mod.Agent()
+    a.load_model()
+    return a
+
+
+def test_event_predicted_submitted_and_receipted(replay, evidence):
+    a = new_agent()
+    a.tick()                                   # WAITING: warm-up
+    requests.post(replay + "/mock/open")
+    a.tick()                                   # OPEN: fetch, decide, submit
+    d = a.state["decisions"]["evt-0001"]
+    p = d["payload"]
+    assert d["state"] == "ACCEPTED" and d["receipt"]["status"] == "ACCEPTED"
+    assert p["status"] == "PREDICTED" and p["reason_code"] == "OK"
+    assert 0 <= p["probability_up"] <= 1 and p["direction"] == ("UP" if p["probability_up"] > 0.5 else "DOWN")
+    assert p["trained_through"] <= p["as_of"] < p["target_date"]
+    log = lines(evidence, "predictions.jsonl")
+    assert len(log) == 1 and log[0]["http_status"] == 201 and log[0]["payload"] == p
+    assert set(log[0]) == {"timestamp_utc", "roll_no", "session_id", "event_id", "attempt_no", "payload",
+                           "http_status", "receipt", "error"}
+    assert (evidence / "snapshots" / "evt-0001.json").exists()
+    actions = [e["action"] for e in lines(evidence, "agent_events.jsonl")]
+    assert {"FETCH", "VALIDATE", "DRIFT_CHECK", "PREDICT", "SUBMIT"} <= set(actions)
+    a.tick()                                   # evidence queue delivered (also done in same tick)
+    assert a.state["evidence_queue"] == []
+    assert all(r["http_status"] in (200, 201) for r in lines(evidence, "agent_receipts.jsonl"))
+
+
+def test_repeated_poll_makes_no_new_decision(replay, evidence):
+    a = new_agent()
+    a.tick()
+    requests.post(replay + "/mock/open")
+    a.tick()
+    a.tick()
+    a.tick()
+    assert len(lines(evidence, "predictions.jsonl")) == 1
+    assert [e["action"] for e in lines(evidence, "agent_events.jsonl")].count("PREDICT") == 1
+
+
+def test_restart_resends_identical_payload(replay, evidence, monkeypatch):
+    a = new_agent()
+    a.tick()
+    requests.post(replay + "/mock/open")
+    real_submit = agent_mod.Agent.submit
+    monkeypatch.setattr(agent_mod.Agent, "submit", lambda self, ev, dl: False)  # crash before sending
+    a.tick()
+    pending = a.state["decisions"]["evt-0001"]
+    assert pending["state"] == "PENDING"
+    monkeypatch.setattr(agent_mod.Agent, "submit", real_submit)
+    b = new_agent()                            # "restart": state reloaded from disk
+    b.tick()
+    sent = lines(evidence, "predictions.jsonl")
+    assert len(sent) == 1 and sent[0]["payload"] == pending["payload"] and sent[0]["http_status"] == 201
+    assert b.state["decisions"]["evt-0001"]["state"] == "ACCEPTED"
+
+
+def test_malformed_latest_bar_abstains_invalid_data(replay, evidence):
+    a = new_agent()
+    a.tick()
+    requests.post(replay + "/mock/open")
+    requests.post(replay + "/mock/corrupt/1", params={"field": "close"})  # null close on the as_of bar
+    a.tick()
+    p = a.state["decisions"]["evt-0001"]["payload"]
+    assert p["status"] == "ABSTAINED" and p["reason_code"] == "INVALID_DATA"
+    assert p["direction"] is None and p["probability_up"] is None and isinstance(p["drift_detected"], bool)
+    assert a.state["decisions"]["evt-0001"]["state"] == "ACCEPTED"
+
+
+def test_transient_503_retried_then_accepted(replay, evidence):
+    a = new_agent()
+    a.tick()
+    requests.post(replay + "/mock/open")
+    sess = a._get("/v1/session")
+    payload, *_ = a.decide(a._get("/v1/bars")["bars"], sess["as_of"], sess["next_session"], sess["event_id"], "mock-01")
+    a.state["decisions"]["evt-0001"] = {"payload": payload, "state": "PENDING"}
+    requests.post(replay + "/mock/fail/2")
+    assert a.submit("evt-0001", agent_mod.parse_utc(sess["deadline_utc"]))
+    statuses = [r["http_status"] for r in lines(evidence, "predictions.jsonl")]
+    assert statuses == [503, 503, 201]
+
+
+def test_conflicting_resubmission_409_not_retried(replay, evidence):
+    a = new_agent()
+    a.tick()
+    requests.post(replay + "/mock/open")
+    a.tick()
+    d = a.state["decisions"]["evt-0001"]
+    d["payload"] = {**d["payload"], "probability_up": 0.123}   # a different payload for an accepted event
+    assert a.submit("evt-0001", agent_mod.parse_utc(a._get("/v1/session")["deadline_utc"])) is False
+    statuses = [r["http_status"] for r in lines(evidence, "predictions.jsonl")]
+    assert statuses == [201, 409]
+
+
+def test_replay_requires_credentials(replay, evidence, monkeypatch):
+    from nvda import config
+    monkeypatch.setattr(config, "MARKET_API_TOKEN", "")
+    a = agent_mod.Agent()
+    try:
+        a.run_replay()
+        raise AssertionError("expected SystemExit")
+    except SystemExit as exc:
+        assert "MARKET_API_TOKEN" in str(exc)
+    assert a.status == "CONFIG_ERROR"
