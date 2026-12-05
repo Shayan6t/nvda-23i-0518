@@ -52,6 +52,20 @@ Local replay demo against a mock of the instructor API, in a separate compose pr
 docker compose -p nvda-demo -f compose.yaml -f compose.mock.yaml up --build -d
 ```
 
+## Live deployment (review week)
+
+| | URL |
+|---|---|
+| Student API | http://3.26.218.117:8000/agent/status (also `/health`, `/ready`, `/prediction/latest`, `/metrics`) |
+| Grafana | http://3.26.218.117:3000 (dashboard *NVDA Market Intelligence – Operations*; credentials shared privately) |
+
+- **Host:** AWS EC2 `m7i-flex.large` (2 vCPU, 8 GB, x86) running Ubuntu 24.04 in `ap-southeast-2`.
+- **How it was deployed:** the same `docker compose up -d` as locally, with `APP_IMAGE=ghcr.io/shayan6t/nvda-23i-0518:latest`, the image CI publishes.
+- **Persistence:** every service has `restart: unless-stopped`, Docker starts on boot, and state lives in named volumes.
+- **What's public:** the security group opens only 22 (SSH key only), 8000 and 3000. MLflow, Prometheus and Alertmanager are unreachable from outside and can be used through an SSH tunnel, e.g. `ssh -L 5000:localhost:5000 ubuntu@<ip>`.
+- **Secrets:** `.env` on the host (mode 600) holds the Slack webhook and a random Grafana admin password. Neither is in Git.
+- **Update:** `git pull && docker compose pull && docker compose up -d --no-build`.
+
 ## Architecture
 
 ```
