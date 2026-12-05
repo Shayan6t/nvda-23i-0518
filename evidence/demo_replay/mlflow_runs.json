@@ -1,0 +1,276 @@
+{
+    "runs": [
+        {
+            "info": {
+                "run_uuid": "1175667e146f42209508014aaecaa229",
+                "experiment_id": "1",
+                "run_name": "nvda-v2",
+                "user_id": "root",
+                "status": "FINISHED",
+                "start_time": 1796451999098,
+                "end_time": 1796451999635,
+                "artifact_uri": "mlflow-artifacts:/1/1175667e146f42209508014aaecaa229/artifacts",
+                "lifecycle_stage": "active",
+                "run_id": "1175667e146f42209508014aaecaa229"
+            },
+            "data": {
+                "metrics": [
+                    {
+                        "key": "holdout_brier",
+                        "value": 0.24811005581845372,
+                        "timestamp": 1796451999180,
+                        "step": 0
+                    },
+                    {
+                        "key": "holdout_log_loss",
+                        "value": 0.6894913476182746,
+                        "timestamp": 1796451999180,
+                        "step": 0
+                    },
+                    {
+                        "key": "holdout_accuracy",
+                        "value": 0.5503355704697986,
+                        "timestamp": 1796451999180,
+                        "step": 0
+                    },
+                    {
+                        "key": "holdout_n",
+                        "value": 149.0,
+                        "timestamp": 1796451999180,
+                        "step": 0
+                    },
+                    {
+                        "key": "holdout_up_rate",
+                        "value": 0.5503355704697986,
+                        "timestamp": 1796451999180,
+                        "step": 0
+                    },
+                    {
+                        "key": "holdout_balanced_accuracy",
+                        "value": 0.5,
+                        "timestamp": 1796451999180,
+                        "step": 0
+                    },
+                    {
+                        "key": "baseline_brier",
+                        "value": 0.2547576435495899,
+                        "timestamp": 1796451999180,
+                        "step": 0
+                    },
+                    {
+                        "key": "wf_brier_logreg",
+                        "value": 0.24991924453534206,
+                        "timestamp": 1796451999180,
+                        "step": 0
+                    },
+                    {
+                        "key": "wf_brier_hgb",
+                        "value": 0.259811993941072,
+                        "timestamp": 1796451999180,
+                        "step": 0
+                    },
+                    {
+                        "key": "wf_brier_baseline",
+                        "value": 0.2515388437217706,
+                        "timestamp": 1796451999180,
+                        "step": 0
+                    }
+                ],
+                "params": [
+                    {
+                        "key": "model",
+                        "value": "logreg"
+                    },
+                    {
+                        "key": "C",
+                        "value": "0.002"
+                    },
+                    {
+                        "key": "rows",
+                        "value": "742"
+                    },
+                    {
+                        "key": "data_version",
+                        "value": "snapshot:evt-0014"
+                    },
+                    {
+                        "key": "data_sha256",
+                        "value": "0fa026aedece008dfb0282b7f30a77c6280297850d09cdb6b31c33096a3e883c"
+                    },
+                    {
+                        "key": "trained_through",
+                        "value": "2017-02-16"
+                    }
+                ],
+                "tags": [
+                    {
+                        "key": "mlflow.user",
+                        "value": "root"
+                    },
+                    {
+                        "key": "mlflow.source.name",
+                        "value": "/usr/local/lib/python3.12/site-packages/uvicorn/__main__.py"
+                    },
+                    {
+                        "key": "mlflow.source.type",
+                        "value": "LOCAL"
+                    },
+                    {
+                        "key": "mlflow.runName",
+                        "value": "nvda-v2"
+                    },
+                    {
+                        "key": "decision",
+                        "value": "PROMOTE"
+                    },
+                    {
+                        "key": "trigger",
+                        "value": "{'reason': 'data_drift', 'event_id': 'evt-0014', 'evidence_seq': 73, 'data_drift': {'detected': True, 'statistic': 0.5588688809166468, 'return_ks_pvalue': 0.5588688809166468, 'volume_log_median_shift': 1.129240463242219, 'threshold': {'return_ks_pvalue_below': 0.01, 'volume_log_median_shift_above': 0.92}, 'window': 20, 'reference_window': 250, 'last_date': '2017-02-16'}, 'performance_bias': {'detected': False, 'reason': 'insufficient_matured', 'matured': 11, 'required': 20}}"
+                    },
+                    {
+                        "key": "incumbent",
+                        "value": "nvda-v1"
+                    }
+                ]
+            },
+            "inputs": {},
+            "outputs": {}
+        },
+        {
+            "info": {
+                "run_uuid": "69da9d6fe4f74a318436430320147a5d",
+                "experiment_id": "1",
+                "run_name": "nvda-v1",
+                "user_id": "root",
+                "status": "FINISHED",
+                "start_time": 1796451935622,
+                "end_time": 1796451936161,
+                "artifact_uri": "mlflow-artifacts:/1/69da9d6fe4f74a318436430320147a5d/artifacts",
+                "lifecycle_stage": "active",
+                "run_id": "69da9d6fe4f74a318436430320147a5d"
+            },
+            "data": {
+                "metrics": [
+                    {
+                        "key": "holdout_brier",
+                        "value": 0.24632438338691576,
+                        "timestamp": 1796451935862,
+                        "step": 0
+                    },
+                    {
+                        "key": "holdout_log_loss",
+                        "value": 0.685869628604611,
+                        "timestamp": 1796451935862,
+                        "step": 0
+                    },
+                    {
+                        "key": "holdout_accuracy",
+                        "value": 0.5918367346938775,
+                        "timestamp": 1796451935862,
+                        "step": 0
+                    },
+                    {
+                        "key": "holdout_n",
+                        "value": 196.0,
+                        "timestamp": 1796451935862,
+                        "step": 0
+                    },
+                    {
+                        "key": "holdout_up_rate",
+                        "value": 0.5969387755102041,
+                        "timestamp": 1796451935862,
+                        "step": 0
+                    },
+                    {
+                        "key": "holdout_balanced_accuracy",
+                        "value": 0.5101157632803203,
+                        "timestamp": 1796451935862,
+                        "step": 0
+                    },
+                    {
+                        "key": "baseline_brier",
+                        "value": 0.24578373015873017,
+                        "timestamp": 1796451935862,
+                        "step": 0
+                    },
+                    {
+                        "key": "wf_brier_logreg",
+                        "value": 0.24838659451701264,
+                        "timestamp": 1796451935862,
+                        "step": 0
+                    },
+                    {
+                        "key": "wf_brier_hgb",
+                        "value": 0.2530071397391483,
+                        "timestamp": 1796451935862,
+                        "step": 0
+                    },
+                    {
+                        "key": "wf_brier_baseline",
+                        "value": 0.2518718473074301,
+                        "timestamp": 1796451935862,
+                        "step": 0
+                    }
+                ],
+                "params": [
+                    {
+                        "key": "model",
+                        "value": "logreg"
+                    },
+                    {
+                        "key": "C",
+                        "value": "0.002"
+                    },
+                    {
+                        "key": "rows",
+                        "value": "979"
+                    },
+                    {
+                        "key": "data_version",
+                        "value": "csv:/data/nvda.csv"
+                    },
+                    {
+                        "key": "data_sha256",
+                        "value": "15b1bff775cbc0267c5cd64578bcde606fea220ff40acb47a87dcc4bc60af4b5"
+                    },
+                    {
+                        "key": "trained_through",
+                        "value": "2017-01-27"
+                    }
+                ],
+                "tags": [
+                    {
+                        "key": "mlflow.user",
+                        "value": "root"
+                    },
+                    {
+                        "key": "mlflow.source.name",
+                        "value": "/usr/local/lib/python3.12/site-packages/uvicorn/__main__.py"
+                    },
+                    {
+                        "key": "mlflow.source.type",
+                        "value": "LOCAL"
+                    },
+                    {
+                        "key": "mlflow.runName",
+                        "value": "nvda-v1"
+                    },
+                    {
+                        "key": "decision",
+                        "value": "PROMOTE"
+                    },
+                    {
+                        "key": "trigger",
+                        "value": "{'reason': 'no_serving_model'}"
+                    },
+                    {
+                        "key": "incumbent",
+                        "value": "None"
+                    }
+                ]
+            },
+            "inputs": {},
+            "outputs": {}
+        }
+    ]
+}

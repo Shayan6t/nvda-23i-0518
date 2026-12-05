@@ -1,0 +1,23 @@
+# Local replay demo against the mock instructor API (never used in the graded replay):
+#   docker compose -p nvda-demo -f compose.yaml -f compose.mock.yaml up --build -d
+# A separate project name gives the demo its own volumes, so real evidence is untouched.
+services:
+  mock:
+    image: ${APP_IMAGE:-nvda-market-intelligence:local}
+    command: ["python", "-m", "uvicorn", "nvda.mock_api:app", "--host", "0.0.0.0", "--port", "8099"]
+    environment:
+      MOCK_TOKEN: demo-token
+      MOCK_DATASET: /data/full.csv
+    volumes:
+      - ./data/nvda.csv:/data/full.csv:ro
+    ports: ["8099:8099"]
+
+  app:
+    environment:
+      DATA_MODE: replay
+      MARKET_API_URL: http://mock:8099
+      MARKET_API_TOKEN: demo-token
+      SESSION_ID: mock-01
+    volumes:
+      - ${DEMO_TRAIN_CSV:-./data/nvda.csv}:/data/nvda.csv:ro
+    depends_on: [mock]

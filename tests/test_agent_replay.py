@@ -115,3 +115,22 @@ def test_replay_requires_credentials(replay, evidence, monkeypatch):
     except SystemExit as exc:
         assert "MARKET_API_TOKEN" in str(exc)
     assert a.status == "CONFIG_ERROR"
+
+
+def test_new_session_does_not_reuse_old_decisions(replay, evidence, monkeypatch):
+    from nvda import config
+    a = new_agent()
+    a.state["session_id"] = "mock-01"
+    a.tick()
+    requests.post(replay + "/mock/open")
+    a.tick()
+    assert "evt-0001" in a.state["decisions"]
+    monkeypatch.setattr(config, "SESSION_ID", "other-session")
+    b = agent_mod.Agent()
+    monkeypatch.setattr(agent_mod.Agent, "tick", lambda self: (_ for _ in ()).throw(SystemExit("stop")))
+    try:
+        b.run_replay()
+    except SystemExit:
+        pass
+    assert b.state["decisions"] == {} and b.state["session_id"] == "other-session" and b.state["history"] == {}
+    assert b.entry is not None  # trained models are kept

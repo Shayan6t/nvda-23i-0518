@@ -92,6 +92,8 @@ class Agent:
                    "model_version": mv, "details": json.loads(json.dumps(details, default=str))}
             self.state["evidence_queue"].append(env)
             self.save()
+            return env["evidence_id"]
+        return None
 
     # ---------- model ----------
     def load_model(self):
@@ -236,12 +238,12 @@ class Agent:
             DRIFT_STAT.set(dd["return_ks_pvalue"])
             VOLUME_SHIFT.set(dd["volume_log_median_shift"])
         DRIFT.set(int(detected))
-        self.emit("DRIFT_CHECK", "DETECTED" if detected else "NOT_DETECTED",
-                  {"data_drift": dd, "performance_bias": pb}, event_id=event_id)
+        drift_evidence_id = self.emit("DRIFT_CHECK", "DETECTED" if detected else "NOT_DETECTED",
+                                      {"data_drift": dd, "performance_bias": pb}, event_id=event_id)
         trigger = None
         if detected and not self.state["drift_active"]:
             trigger = {"reason": "data_drift" if dd["detected"] else "performance_bias", "event_id": event_id,
-                       "evidence_seq": self.state["evidence_seq"], "data_drift": dd, "performance_bias": pb}
+                       "trigger_evidence_id": drift_evidence_id, "data_drift": dd, "performance_bias": pb}
         elif self.state["retrain_pending"]:
             trigger = {**self.state["retrain_pending"], "resumed_at_event": event_id}
         self.state["drift_active"] = detected
@@ -345,6 +347,14 @@ class Agent:
             self.status = "CONFIG_ERROR"
             self.emit("ERROR", "MISSING_CONFIG", {"missing": missing})
             raise SystemExit(f"replay mode requires {', '.join(missing)}")
+        if self.state.get("session_id") != config.SESSION_ID:  # never carry decisions across sessions
+            old = self.state.get("session_id")
+            self.state.update(decisions={}, history={}, matured=[], evidence_queue=[], latest=None,
+                              last_event_id=None, last_receipt_id=None, finished=False, drift_active=False,
+                              retrain_pending=None, session_id=config.SESSION_ID)
+            self.save()
+            self.emit("ERROR" if old else "FETCH", "SESSION_STATE_RESET" if old else "SESSION_START",
+                      {"previous_session": old, "session": config.SESSION_ID})
         self.load_model()
         if not self.entry:  # offline-trained model missing: bootstrap from the mounted development CSV
             self.ensure_model(data.load_csv(config.DATASET_PATH), f"csv:{config.DATASET_PATH}")

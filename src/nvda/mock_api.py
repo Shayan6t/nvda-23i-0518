@@ -151,6 +151,14 @@ def mock_corrupt(offset: int, field: str = "close", value: float | None = None):
     return bar
 
 
+@app.post("/mock/scale/{field}")
+def mock_scale(field: str, factor: float):
+    """Market shift: multiply `field` on every not-yet-released bar (e.g. volume x3)."""
+    for b in S["bars"][S["released"]:]:
+        b[field] = int(b[field] * factor) if field == "volume" else b[field] * factor
+    return {"field": field, "factor": factor, "bars_affected": len(S["bars"]) - S["released"]}
+
+
 @app.post("/mock/fail/{n}")
 def mock_fail(n: int):
     S["fail_next"] = n
