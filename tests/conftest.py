@@ -11,7 +11,7 @@ import uvicorn
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
-DATASET = os.path.join(ROOT, "data", "nvda.csv")
+DATASET = os.getenv("DATASET_PATH") or os.path.join(ROOT, "data", "nvda.csv")  # container mounts /data/nvda.csv
 
 from nvda import config, data, lifecycle, mock_api  # noqa: E402
 

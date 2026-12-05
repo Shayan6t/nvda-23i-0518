@@ -167,10 +167,16 @@ def train_and_gate(bars, data_sha256, data_version, trigger, emit=lambda *a, **k
     return decision
 
 
-if __name__ == "__main__":  # `make train`: train from the configured CSV
+if __name__ == "__main__":  # `make train`: offline = configured CSV; replay = bars the agent has seen
     from . import data as d
-    bars = d.load_csv(config.DATASET_PATH)
+    state_path = os.path.join(config.EVIDENCE_PATH, "state.json")
+    if config.DATA_MODE == "replay" and os.path.exists(state_path):
+        with open(state_path, encoding="utf-8") as f:
+            hist = json.load(f)["history"]
+        bars, version = [hist[k] for k in sorted(hist)], "replay:visible-history"
+    else:
+        bars, version = d.load_csv(config.DATASET_PATH), os.getenv("DATA_VERSION", f"csv:{config.DATASET_PATH}")
     valid, rejected = d.validate_bars(bars)
-    print(f"{len(valid)} valid rows, {len(rejected)} rejected")
+    print(f"{len(valid)} valid rows, {len(rejected)} rejected, data={version}")
     log = lambda action, outcome, details, model_version=None: print(action, outcome, json.dumps(details, default=str)[:300])
-    print(train_and_gate(valid, d.canonical_sha256(bars), os.getenv("DATA_VERSION", "dvc:data/nvda.csv"), "manual_train", log))
+    print(train_and_gate(valid, d.canonical_sha256(bars), version, "manual_train", log))

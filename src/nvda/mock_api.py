@@ -19,7 +19,7 @@ S = {}
 
 
 def reset(dataset=None, warmup=1000, token="t", session_id="mock-01", window_seconds=90):
-    bars = data.load_csv(dataset or os.getenv("MOCK_DATASET", "data/nvda.csv"))
+    bars = data.load_csv(dataset or os.getenv("MOCK_DATASET") or os.getenv("DATASET_PATH", "data/nvda.csv"))
     S.clear()
     S.update(bars=bars, released=warmup, token=os.getenv("MOCK_TOKEN", token), session_id=session_id,
              phase="WAITING", event_no=0, deadline=None, window=window_seconds, overrides={},

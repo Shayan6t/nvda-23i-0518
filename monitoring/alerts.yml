@@ -1,0 +1,26 @@
+groups:
+  - name: nvda
+    rules:
+      - alert: NvdaDriftDetected
+        expr: nvda_drift_detected == 1
+        labels: {severity: warning}
+        annotations:
+          summary: "NVDA drift/bias detected (KS p={{ with query \"nvda_drift_return_ks_pvalue\" }}{{ . | first | value | printf \"%.4f\" }}{{ end }})"
+          description: "Data drift (KS p<0.01 or |log median volume shift|>0.92) or performance bias (rolling Brier > baseline+0.05). Automatic retraining is triggered."
+      - alert: NvdaDataValidationFailures
+        expr: increase(nvda_data_validation_failures_total[10m]) > 0
+        labels: {severity: warning}
+        annotations:
+          summary: "NVDA data-quality failures: {{ $value | printf \"%.0f\" }} rows rejected in 10m"
+          description: "Malformed bars (null close, invalid OHLC, negative volume, duplicate date) were rejected, not repaired."
+      - alert: NvdaSubmissionFailures
+        expr: increase(nvda_submission_failures_total[10m]) > 0
+        labels: {severity: critical}
+        annotations:
+          summary: "NVDA prediction submission failures in the last 10m"
+      - alert: NvdaAppDown
+        expr: up{job="nvda-app"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations:
+          summary: "NVDA service is not scrapeable"

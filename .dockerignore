@@ -1,0 +1,10 @@
+.git
+.venv
+.dvc/cache
+dvc-storage
+data
+evidence
+all_stocks_5yr.csv
+mlruns
+**/__pycache__
+.env

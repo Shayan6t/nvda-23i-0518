@@ -101,6 +101,11 @@ class Agent:
             MODEL_INFO.labels(self.entry["version"]).set(1)
         return self.entry
 
+    def sync_model(self):
+        """Reload if a model was promoted elsewhere (e.g. `make train` in the same volume)."""
+        if lifecycle.registry()["serving"] != (self.entry and self.entry["version"]):
+            self.load_model()
+
     def ensure_model(self, bars, data_version, event_id=None):
         """Load the serving model; bootstrap-train from the given bars if none exists."""
         if self.load_model():
@@ -348,6 +353,7 @@ class Agent:
 
     def tick(self):
         """One poll iteration; returns seconds to wait before the next."""
+        self.sync_model()
         sess = self._get("/v1/session")
         poll = config.POLL_SECONDS
         if sess:
@@ -392,7 +398,10 @@ class Agent:
 
     def run(self):
         if config.DATA_MODE != "replay":
-            return self.run_offline()
+            self.run_offline()
+            while True:  # offline never touches the network; only follow model promotions
+                time.sleep(config.POLL_SECONDS)
+                self.sync_model()
         while True:  # unattended: a crash in one iteration must not stop the listener
             try:
                 return self.run_replay()
